@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BudiBike Gili Trawangan - Sewa, Baterai & Bengkel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; background: white; box-shadow: none !important; border: none !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Header & Navigasi -->
+  <header class="bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight">BudiBike Gili Trawangan</h1>
+            <p class="text-xs text-teal-100">Sewa Sepeda Listrik, Sepeda Biasa, Cas Baterai & Bengkel</p>
+          </div>
+        </div>
+        <button onclick="resetDemoData()" class="lg:hidden text-xs bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg">Reset</button>
+      </div>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-white text-teal-700 shadow">Dashboard</button>
+        <button onclick="switchTab('rental')" id="tab-rental" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15">Penyewaan</button>
+        <button onclick="switchTab('baterai')" id="tab-baterai" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15 flex items-center gap-1.5">
+          <span>Baterai / Cas</span>
+          <span id="nav-badge-charge" class="hidden bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('bengkel')" id="tab-bengkel" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15">Bengkel & Armada</button>
+        <button onclick="switchTab('setoran')" id="tab-setoran" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15">Setoran & Laporan</button>
+        <button onclick="switchTab('nota')" id="tab-nota" class="nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15">Invoice / Nota</button>
+        <button onclick="resetDemoData()" class="hidden lg:inline-flex ml-1 text-xs bg-black/20 hover:bg-black/30 px-3 py-2 rounded-lg transition whitespace-nowrap">Reset Data</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- ==================== 1. DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Ringkasan Operasional Harian</h2>
+          <p class="text-sm text-slate-500">Pantau penghasilan, sepeda keluar, status baterai/cas, kerusakan, dan kecocokan setoran pegawai.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="dashboard-date" class="text-sm font-medium text-slate-600">Tanggal:</label>
+          <input type="date" id="dashboard-date" onchange="renderDashboard()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-teal-500 outline-none">
+        </div>
+      </div>
+
+      <!-- 5 Kartu Metrik Utama -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Penghasilan Hari Ini</span>
+            <span class="px-2 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-xs font-bold">Rp</span>
+          </div>
+          <p id="dash-income" class="text-xl font-extrabold text-slate-800 mt-2">Rp 0</p>
+          <p id="dash-income-detail" class="text-[11px] text-slate-500 mt-1">Sewa: Rp 0 | Bengkel: Rp 0</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sedang Disewa</span>
+            <span class="px-2 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold">Aktif</span>
+          </div>
+          <p id="dash-rented" class="text-xl font-extrabold text-blue-600 mt-2">0 Unit</p>
+          <p id="dash-rented-detail" class="text-[11px] text-slate-500 mt-1">0 Listrik • 0 Biasa</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Baterai Sepeda Listrik</span>
+            <span class="px-2 py-1 bg-amber-50 text-amber-600 rounded-lg text-xs font-bold">Cas</span>
+          </div>
+          <p id="dash-battery" class="text-xl font-extrabold text-amber-600 mt-2">0 Perlu Cas</p>
+          <p id="dash-battery-detail" class="text-[11px] text-slate-500 mt-1">0 Sedang Cas • 0 Siap Pakai</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rusak / Bengkel</span>
+            <span class="px-2 py-1 bg-rose-50 text-rose-600 rounded-lg text-xs font-bold">Servis</span>
+          </div>
+          <p id="dash-broken" class="text-xl font-extrabold text-rose-600 mt-2">0 Kasus</p>
+          <p id="dash-broken-detail" class="text-[11px] text-slate-500 mt-1">0 unit armada rusak</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 sm:col-span-2 lg:col-span-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Setoran Pegawai</span>
+            <span id="dash-balance-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">-</span>
+          </div>
+          <p id="dash-deposit" class="text-xl font-extrabold text-slate-800 mt-2">Rp 0</p>
+          <p id="dash-balance-detail" class="text-[11px] text-slate-500 mt-1">Selisih: Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Cepat -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <button onclick="switchTab('rental')" class="bg-teal-600 hover:bg-teal-700 text-white p-3 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition">+ Input Sewa</button>
+        <button onclick="switchTab('baterai')" class="bg-amber-500 hover:bg-amber-600 text-white p-3 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition">Cek Baterai / Cas</button>
+        <button onclick="switchTab('bengkel')" class="bg-rose-600 hover:bg-rose-700 text-white p-3 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition">+ Catat Rusak</button>
+        <button onclick="switchTab('setoran')" class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition">+ Setoran Pegawai</button>
+        <button onclick="switchTab('nota')" class="col-span-2 sm:col-span-1 bg-slate-800 hover:bg-slate-900 text-white p-3 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition">Buat Nota</button>
+      </div>
+
+      <!-- 3 Panel Ringkasan Dashboard -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-800">Sedang Disewa Saat Ini</h3>
+            <button onclick="switchTab('rental')" class="text-xs font-semibold text-teal-600 hover:underline">Kelola &rarr;</button>
+          </div>
+          <div id="dash-active-rentals" class="divide-y divide-slate-100 max-h-72 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-800">Listrik Perlu / Sedang Dicas</h3>
+            <button onclick="switchTab('baterai')" class="text-xs font-semibold text-amber-600 hover:underline">Buka Menu Cas &rarr;</button>
+          </div>
+          <div id="dash-battery-list" class="divide-y divide-slate-100 max-h-72 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-800">Antrian Bengkel / Rusak</h3>
+            <button onclick="switchTab('bengkel')" class="text-xs font-semibold text-rose-600 hover:underline">Buka Bengkel &rarr;</button>
+          </div>
+          <div id="dash-active-repairs" class="divide-y divide-slate-100 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Rincian Transaksi & Setoran Harian -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h3 class="font-bold text-slate-800 mb-3">Rincian Transaksi & Setoran (<span id="dash-selected-date-label"></span>)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3 rounded-l-lg">Kategori</th>
+                <th class="px-4 py-3">Keterangan / Nama</th>
+                <th class="px-4 py-3">Pegawai</th>
+                <th class="px-4 py-3 text-right rounded-r-lg">Nominal</th>
+              </tr>
+            </thead>
+            <tbody id="dash-daily-ledger" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PENYEWAAN ==================== -->
+    <section id="view-rental" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 h-fit">
+          <h2 class="text-lg font-bold text-slate-800 mb-1">Input Penyewaan Baru</h2>
+          <p class="text-xs text-slate-500 mb-4">Hanya unit yang Siap Pakai (tidak rusak/habis baterai) yang muncul di pilihan.</p>
+
+          <form onsubmit="handleAddRental(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Unit Sepeda (Tersedia & Penuh)</label>
+              <select id="rental-bike" onchange="updateRentalPrice()" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Tarif</label>
+                <select id="rental-rate-type" onchange="updateRentalPrice()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                  <option value="jam">Per Jam</option>
+                  <option value="hari" selected>Per Hari</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Durasi (<span id="durasi-label">Hari</span>)</label>
+                <input type="number" id="rental-duration" min="1" value="1" oninput="updateRentalPrice()" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penyewa / Tamu</label>
+              <input type="text" id="rental-customer" placeholder="Contoh: John / Villa Ombak" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">No. WA / Kamar</label>
+                <input type="text" id="rental-contact" placeholder="Opsional" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pegawai / Kasir</label>
+                <input type="text" id="rental-staff" value="Rizal" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input type="date" id="rental-date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Total Harga (Rp)</label>
+                <input type="number" id="rental-total" min="0" required class="w-full border border-teal-400 bg-teal-50/50 font-bold text-teal-800 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 pt-1 cursor-pointer">
+              <input type="checkbox" id="rental-want-nota" class="rounded text-teal-600 w-4 h-4">
+              <span class="text-xs font-medium text-slate-700">Langsung buka Invoice / Nota (Opsional)</span>
+            </label>
+
+            <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition">
+              Simpan Transaksi Sewa
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Daftar Penyewaan</h2>
+              <p class="text-xs text-slate-500">Untuk sepeda listrik yang kembali dengan baterai habis, klik <strong>Selesai (Cas)</strong>.</p>
+            </div>
+            <select id="rental-filter-status" onchange="renderRentals()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold">
+              <option value="all">Semua Status</option>
+              <option value="aktif">Sedang Disewa</option>
+              <option value="selesai">Sudah Kembali</option>
+            </select>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-3 py-3">Tanggal</th>
+                  <th class="px-3 py-3">Unit</th>
+                  <th class="px-3 py-3">Penyewa</th>
+                  <th class="px-3 py-3">Durasi</th>
+                  <th class="px-3 py-3">Total</th>
+                  <th class="px-3 py-3">Status</th>
+                  <th class="px-3 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rental-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MENU BATERAI / CAS SEPEDA LISTRIK ==================== -->
+    <section id="view-baterai" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Manajemen Baterai & Pengisian (Cas) Sepeda Listrik</h2>
+          <p class="text-xs text-slate-500">Pantau sepeda listrik yang habis baterai, sedang dicas, hingga yang sudah penuh dan siap disewakan.</p>
+        </div>
+
+        <!-- Form Cepat Tandai Habis Baterai -->
+        <form onsubmit="handleMarkBatteryEmptyForm(event)" class="flex flex-wrap items-center gap-2 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+          <select id="charge-quick-bike" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium"></select>
+          <input type="text" id="charge-staff-name" value="Adi" placeholder="Petugas" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+          <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+            Lapor Baterai Habis
+          </button>
+        </form>
+      </div>
+
+      <!-- 3 Kolom Status Baterai -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Kolom 1: Perlu Dicas -->
+        <div class="bg-white rounded-2xl shadow-sm border-2 border-rose-200 overflow-hidden">
+          <div class="bg-rose-50 px-5 py-3.5 border-b border-rose-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-rose-800 text-sm">1. Baterai Habis (Perlu Dicas)</h3>
+              <p class="text-[11px] text-rose-600">Belum bisa disewa sebelum dicas</p>
+            </div>
+            <span id="count-need-charge" class="bg-rose-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
+          </div>
+          <div id="list-need-charge" class="divide-y divide-slate-100 p-2"></div>
+        </div>
+
+        <!-- Kolom 2: Sedang Dicas -->
+        <div class="bg-white rounded-2xl shadow-sm border-2 border-amber-200 overflow-hidden">
+          <div class="bg-amber-50 px-5 py-3.5 border-b border-amber-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-amber-800 text-sm">2. Sedang Dicas</h3>
+              <p class="text-[11px] text-amber-700">Proses pengisian daya baterai</p>
+            </div>
+            <span id="count-charging" class="bg-amber-500 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
+          </div>
+          <div id="list-charging" class="divide-y divide-slate-100 p-2"></div>
+        </div>
+
+        <!-- Kolom 3: Sudah Dicas / Siap Digunakan -->
+        <div class="bg-white rounded-2xl shadow-sm border-2 border-emerald-200 overflow-hidden">
+          <div class="bg-emerald-50 px-5 py-3.5 border-b border-emerald-200 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-emerald-800 text-sm">3. Sudah Dicas (Siap Digunakan)</h3>
+              <p class="text-[11px] text-emerald-700">Baterai penuh & tersedia untuk disewa</p>
+            </div>
+            <span id="count-ready-charge" class="bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">0</span>
+          </div>
+          <div id="list-ready-charge" class="divide-y divide-slate-100 p-2"></div>
+        </div>
+      </div>
+
+      <!-- Riwayat Log Pengisian Baterai -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <h3 class="font-bold text-slate-800 mb-3">Riwayat Pengecasan Baterai Sepeda Listrik</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 uppercase">
+              <tr>
+                <th class="px-3 py-2.5">Tanggal</th>
+                <th class="px-3 py-2.5">Unit Sepeda Listrik</th>
+                <th class="px-3 py-2.5">Mulai Cas</th>
+                <th class="px-3 py-2.5">Selesai Cas (Siap)</th>
+                <th class="px-3 py-2.5">Petugas</th>
+                <th class="px-3 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody id="charge-log-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. BENGKEL & ARMADA ==================== -->
+    <section id="view-bengkel" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Armada Sepeda BudiBike</h2>
+            <p class="text-xs text-slate-500">Tambah unit sepeda listrik/biasa & atur tarif per jam/hari.</p>
+          </div>
+
+          <form onsubmit="handleAddBike(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <input type="text" id="bike-name" placeholder="Kode/Nama (cth: SL-05)" required class="col-span-2 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            <select id="bike-type" class="col-span-2 sm:col-span-1 border border-slate-300 rounded-lg px-2 py-1.5 text-xs">
+              <option value="Sepeda Listrik">Listrik</option>
+              <option value="Sepeda Biasa">Biasa</option>
+            </select>
+            <input type="number" id="bike-hourly" placeholder="Rp/Jam" required class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            <input type="number" id="bike-daily" placeholder="Rp/Hari" required class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            <button type="submit" class="col-span-2 sm:col-span-5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2 rounded-lg transition">+ Tambah Unit Sepeda Baru</button>
+          </form>
+
+          <div class="overflow-x-auto max-h-96 overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+                <tr>
+                  <th class="px-3 py-2.5">Unit</th>
+                  <th class="px-3 py-2.5">Tarif Jam / Hari</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th class="px-3 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="fleet-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Bengkel & Perbaikan Sepeda</h2>
+            <p class="text-xs text-slate-500">Catat sepeda armada yang rusak atau servis sepeda pelanggan luar.</p>
+          </div>
+
+          <form onsubmit="handleAddRepair(event)" class="bg-rose-50/60 p-3.5 rounded-xl border border-rose-200 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pilih Unit Armada / Servis Luar</label>
+                <select id="repair-unit-select" onchange="toggleCustomRepairName()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
+              </div>
+              <div id="repair-custom-wrap">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Sepeda / Pelanggan Luar</label>
+                <input type="text" id="repair-custom-name" placeholder="Contoh: Sepeda Pak Made" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" id="repair-issue" placeholder="Kerusakan (cth: Rem blong / Ban bocor)" required class="sm:col-span-2 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <input type="number" id="repair-cost" placeholder="Biaya Servis (Rp)" value="0" min="0" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="date" id="repair-date" required class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <input type="text" id="repair-staff" value="Mekanik BudiBike" placeholder="Nama Mekanik" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+            </div>
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2 rounded-lg transition">+ Masukkan ke Daftar Perbaikan</button>
+          </form>
+
+          <div class="overflow-x-auto max-h-96 overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+                <tr>
+                  <th class="px-3 py-2.5">Sepeda & Kerusakan</th>
+                  <th class="px-3 py-2.5">Biaya</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th class="px-3 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="repair-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. SETORAN & LAPORAN ==================== -->
+    <section id="view-setoran" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 h-fit">
+          <h2 class="text-lg font-bold text-slate-800 mb-1">Input Setoran Anak Buah</h2>
+          <p class="text-xs text-slate-500 mb-4">Catat uang tunai yang disetor pegawai ke pemilik untuk dicek kecocokannya (Balance).</p>
+
+          <form onsubmit="handleAddDeposit(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Setoran</label>
+              <input type="date" id="deposit-date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pegawai</label>
+              <input type="text" id="deposit-staff" value="Rizal" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Uang Disetor ke Pemilik (Rp)</label>
+              <input type="number" id="deposit-amount" min="0" placeholder="Contoh: 380000" required class="w-full border border-indigo-300 bg-indigo-50/40 font-bold text-indigo-900 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
+              <input type="text" id="deposit-note" placeholder="Contoh: Setoran tutup toko" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition">Simpan Setoran Harian</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold text-slate-800 mb-1">Laporan Pendapatan vs Setoran Pegawai (Cek Balance)</h2>
+            <p class="text-xs text-slate-500 mb-4">Membandingkan total pendapatan harian di sistem dengan uang yang disetorkan anak buah ke pemilik.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                  <tr>
+                    <th class="px-3 py-3">Tanggal</th>
+                    <th class="px-3 py-3 text-right">Pendapatan Sistem</th>
+                    <th class="px-3 py-3 text-right">Setoran Pegawai</th>
+                    <th class="px-3 py-3 text-right">Selisih</th>
+                    <th class="px-3 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="reconcile-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-800 mb-3">Riwayat Input Setoran Pegawai</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase">
+                  <tr>
+                    <th class="px-3 py-2.5">Tanggal</th>
+                    <th class="px-3 py-2.5">Pegawai</th>
+                    <th class="px-3 py-2.5">Catatan</th>
+                    <th class="px-3 py-2.5 text-right">Nominal Setor</th>
+                    <th class="px-3 py-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="deposit-history-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. MENU INVOICE / NOTA ==================== -->
+    <section id="view-nota" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 no-print h-fit">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Menu Invoice / Nota (Opsional)</h2>
+            <p class="text-xs text-slate-500">Pilih dari transaksi yang ada atau isi manual untuk tamu yang membutuhkan nota.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ambil Data dari Transaksi:</label>
+            <select id="nota-source-select" onchange="loadNotaFromTransaction()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium bg-slate-50"></select>
+          </div>
+          <hr class="border-slate-100">
+
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">No. Invoice</label>
+                <input type="text" id="nota-no" oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+                <input type="date" id="nota-date" oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pelanggan / Tamu</label>
+              <input type="text" id="nota-customer" oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Rincian Item (Sewa / Servis)</label>
+              <input type="text" id="nota-item" oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Total Tagihan (Rp)</label>
+                <input type="number" id="nota-amount" min="0" oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status Bayar</label>
+                <select id="nota-status" onchange="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="LUNAS (CASH)">LUNAS (CASH)</option>
+                  <option value="LUNAS (TRANSFER/QRIS)">LUNAS (TRANSFER/QRIS)</option>
+                  <option value="BELUM LUNAS">BELUM LUNAS</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tambahan</label>
+              <input type="text" id="nota-notes" value="Terima kasih telah menggunakan jasa BudiBike Gili Trawangan." oninput="renderNotaPreview()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button onclick="window.print()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl transition">Cetak / Simpan PDF</button>
+            <button onclick="copyNotaWA()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-xl transition">Salin Teks WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3">
+          <div id="print-area" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 max-w-xl mx-auto">
+            <div class="flex justify-between items-start border-b-2 border-slate-800 pb-4 mb-5">
+              <div>
+                <h2 class="text-2xl font-extrabold text-teal-700 tracking-tight">BudiBike</h2>
+                <p class="text-xs font-bold text-slate-700">Rental Sepeda Listrik, Sepeda Biasa & Bengkel</p>
+                <p class="text-xs text-slate-500 mt-0.5">Gili Trawangan, Lombok Utara, NTB</p>
+              </div>
+              <div class="text-right">
+                <span class="inline-block bg-slate-800 text-white text-xs font-bold px-3 py-1 rounded uppercase">INVOICE / NOTA</span>
+                <p id="prev-nota-no" class="text-xs font-bold text-slate-700 mt-2">INV-001</p>
+                <p id="prev-nota-date" class="text-xs text-slate-500">-</p>
+              </div>
+            </div>
+
+            <div class="mb-5">
+              <p class="text-[11px] uppercase font-bold text-slate-400">Kepada Yth:</p>
+              <p id="prev-nota-customer" class="text-base font-bold text-slate-800">-</p>
+            </div>
+
+            <table class="w-full text-sm mb-6">
+              <thead>
+                <tr class="border-y border-slate-300 text-xs uppercase text-slate-500">
+                  <th class="py-2.5 text-left">Deskripsi Layanan</th>
+                  <th class="py-2.5 text-right">Jumlah</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-slate-100">
+                  <td id="prev-nota-item" class="py-4 font-medium text-slate-800">-</td>
+                  <td id="prev-nota-amount" class="py-4 text-right font-bold text-slate-800">Rp 0</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td class="pt-4 text-right font-bold text-slate-600">TOTAL PEMBAYARAN</td>
+                  <td id="prev-nota-total" class="pt-4 text-right text-xl font-extrabold text-teal-700">Rp 0</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-6">
+              <span class="text-xs font-semibold text-slate-500">Status Pembayaran:</span>
+              <span id="prev-nota-status" class="text-xs font-extrabold text-emerald-700 uppercase">LUNAS</span>
+            </div>
+
+            <div class="flex justify-between items-end pt-4 border-t border-dashed border-slate-300">
+              <p id="prev-nota-notes" class="text-xs text-slate-500 max-w-xs italic"></p>
+              <div class="text-center">
+                <p class="text-xs text-slate-500 mb-8">Hormat Kami,</p>
+                <p class="text-xs font-bold text-slate-800 border-t border-slate-400 pt-1 px-4">BudiBike Gili Trawangan</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'budibike_gili_trawangan_v2';
+
+    function getTodayLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getNowTime() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatRp(num) {
+      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ==================== INITIAL DATA ====================
+    function createInitialData() {
+      const today = getTodayLocal();
+      return {
+        bikes: [
+          { id: 'b1', name: 'SL-01 (Listrik Merah)', type: 'Sepeda Listrik', hourly: 35000, daily: 150000, status: 'Disewa', lastCharged: '08:00' },
+          { id: 'b2', name: 'SL-02 (Listrik Hitam)', type: 'Sepeda Listrik', hourly: 35000, daily: 150000, status: 'Perlu Cas', lastCharged: 'Kemarin' },
+          { id: 'b3', name: 'SL-03 (Listrik Biru)', type: 'Sepeda Listrik', hourly: 35000, daily: 150000, status: 'Sedang Dicas', chargeStart: '18:30', chargeStaff: 'Adi', lastCharged: 'Kemarin' },
+          { id: 'b4', name: 'SL-04 (Listrik Putih)', type: 'Sepeda Listrik', hourly: 40000, daily: 175000, status: 'Tersedia', lastCharged: '17:00 (Siap Pakai)' },
+          { id: 'b5', name: 'SL-05 (Listrik Hijau)', type: 'Sepeda Listrik', hourly: 35000, daily: 150000, status: 'Rusak', lastCharged: '-' },
+          { id: 'b6', name: 'SB-01 (Sepeda Keranjang)', type: 'Sepeda Biasa', hourly: 15000, daily: 60000, status: 'Tersedia' },
+          { id: 'b7', name: 'SB-02 (Sepeda Gunung)', type: 'Sepeda Biasa', hourly: 20000, daily: 75000, status: 'Disewa' }
+        ],
+        rentals: [
+          { id: 'r1', date: today, bikeId: 'b1', bikeName: 'SL-01 (Listrik Merah)', bikeType: 'Sepeda Listrik', customer: 'Sarah (Aston)', contact: 'Kamar 204', rateType: 'hari', duration: 1, total: 150000, staff: 'Rizal', status: 'aktif' },
+          { id: 'r2', date: today, bikeId: 'b7', bikeName: 'SB-02 (Sepeda Gunung)', bikeType: 'Sepeda Biasa', customer: 'Lina', contact: '-', rateType: 'hari', duration: 1, total: 75000, staff: 'Adi', status: 'aktif' },
+          { id: 'r3', date: today, bikeId: 'b2', bikeName: 'SL-02 (Listrik Hitam)', bikeType: 'Sepeda Listrik', customer: 'Marco', contact: '0812345xxx', rateType: 'jam', duration: 3, total: 105000, staff: 'Rizal', status: 'selesai' }
+        ],
+        repairs: [
+          { id: 'rep1', date: today, bikeId: 'b5', unitName: 'SL-05 (Listrik Hijau)', issue: 'Rem belakang bunyi & kabel gas longgar', cost: 0, staff: 'Mekanik BudiBike', status: 'Sedang Diperbaiki' },
+          { id: 'rep2', date: today, bikeId: '', unitName: 'Sepeda Tamu (Pak Wayan)', issue: 'Ganti ban dalam & stel rantai', cost: 50000, staff: 'Adi', status: 'Selesai' }
+        ],
+        chargeLogs: [
+          { id: 'cl1', date: today, bikeId: 'b4', bikeName: 'SL-04 (Listrik Putih)', startTime: '14:00', endTime: '17:00', staff: 'Rizal', status: 'Selesai (Siap Digunakan)' },
+          { id: 'cl2', date: today, bikeId: 'b3', bikeName: 'SL-03 (Listrik Biru)', startTime: '18:30', endTime: '-', staff: 'Adi', status: 'Sedang Dicas' }
+        ],
+        deposits: [
+          { id: 'd1', date: today, staff: 'Rizal & Adi', amount: 380000, note: 'Setoran harian (Sewa + Servis luar)' }
+        ]
+      };
+    }
+
+    let appData = loadData();
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const init = createInitialData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
+        return init;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.chargeLogs) parsed.chargeLogs = [];
+        return parsed;
+      } catch (e) {
+        return createInitialData();
+      }
+    }
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+    function resetDemoData() {
+      if (confirm('Muat ulang ke data contoh awal? Perubahan saat ini akan diganti dengan data contoh.')) {
+        appData = createInitialData();
+        saveData();
+        initDateInputs();
+        renderAll();
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName) {
+      const views = ['dashboard', 'rental', 'baterai', 'bengkel', 'setoran', 'nota'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tabName) {
+          btn.className = 'nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-white text-teal-700 shadow flex items-center gap-1.5';
+        } else {
+          btn.className = 'nav-btn px-3 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-teal-50 hover:bg-white/15 flex items-center gap-1.5';
+        }
+      });
+      renderAll();
+    }
+
+    // ==================== 1. DASHBOARD ====================
+    function renderDashboard() {
+      const selectedDate = document.getElementById('dashboard-date').value || getTodayLocal();
+      document.getElementById('dash-selected-date-label').textContent = selectedDate;
+
+      const dayRentals = appData.rentals.filter(r => r.date === selectedDate);
+      const dayRepairs = appData.repairs.filter(rep => rep.date === selectedDate && Number(rep.cost) > 0);
+      const dayDeposits = appData.deposits.filter(d => d.date === selectedDate);
+
+      const rentalIncome = dayRentals.reduce((s, r) => s + Number(r.total || 0), 0);
+      const repairIncome = dayRepairs.reduce((s, rep) => s + Number(rep.cost || 0), 0);
+      const totalIncome = rentalIncome + repairIncome;
+      const totalDeposit = dayDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
+
+      document.getElementById('dash-income').textContent = formatRp(totalIncome);
+      document.getElementById('dash-income-detail').textContent = `Sewa: ${formatRp(rentalIncome)} | Bengkel: ${formatRp(repairIncome)}`;
+
+      const activeRentals = appData.rentals.filter(r => r.status === 'aktif');
+      const activeElectric = activeRentals.filter(r => r.bikeType === 'Sepeda Listrik').length;
+      const activeNormal = activeRentals.filter(r => r.bikeType === 'Sepeda Biasa').length;
+      document.getElementById('dash-rented').textContent = `${activeRentals.length} Unit`;
+      document.getElementById('dash-rented-detail').textContent = `${activeElectric} Listrik • ${activeNormal} Biasa`;
+
+      // Baterai Sepeda Listrik
+      const eBikes = appData.bikes.filter(b => b.type === 'Sepeda Listrik');
+      const needCharge = eBikes.filter(b => b.status === 'Perlu Cas');
+      const charging = eBikes.filter(b => b.status === 'Sedang Dicas');
+      const readyE = eBikes.filter(b => b.status === 'Tersedia');
+      document.getElementById('dash-battery').textContent = `${needCharge.length} Perlu Cas`;
+      document.getElementById('dash-battery-detail').textContent = `${charging.length} Sedang Cas • ${readyE.length} Siap Pakai`;
+
+      // Badge di navbar
+      const navBadge = document.getElementById('nav-badge-charge');
+      const totalAttention = needCharge.length + charging.length;
+      if (totalAttention > 0) {
+        navBadge.textContent = totalAttention;
+        navBadge.classList.remove('hidden');
+      } else {
+        navBadge.classList.add('hidden');
+      }
+
+      // Bengkel
+      const brokenFleet = appData.bikes.filter(b => b.status === 'Rusak').length;
+      const activeRepairs = appData.repairs.filter(rep => rep.status !== 'Selesai');
+      document.getElementById('dash-broken').textContent = `${activeRepairs.length} Kasus`;
+      document.getElementById('dash-broken-detail').textContent = `${brokenFleet} unit armada status Rusak`;
+
+      // Setoran & Balance
+      document.getElementById('dash-deposit').textContent = formatRp(totalDeposit);
+      const diff = totalDeposit - totalIncome;
+      const badge = document.getElementById('dash-balance-badge');
+      const detail = document.getElementById('dash-balance-detail');
+      if (totalIncome === 0 && totalDeposit === 0) {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600';
+        badge.textContent = 'KOSONG';
+        detail.textContent = 'Belum ada transaksi';
+      } else if (diff === 0) {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700';
+        badge.textContent = 'BALANCE';
+        detail.textContent = 'Cocok dengan sistem';
+      } else if (diff < 0) {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700';
+        badge.textContent = 'TIDAK BALANCE';
+        detail.textContent = `Kurang: ${formatRp(Math.abs(diff))}`;
+      } else {
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700';
+        badge.textContent = 'LEBIH SETOR';
+        detail.textContent = `Lebih: ${formatRp(diff)}`;
+      }
+
+      // List 1: Active Rentals
+      const activeRentalEl = document.getElementById('dash-active-rentals');
+      activeRentalEl.innerHTML = activeRentals.length ? activeRentals.map(r => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-xs text-slate-800">${esc(r.bikeName)}</p>
+            <p class="text-[11px] text-slate-500">${esc(r.customer)} • ${r.duration} ${r.rateType} (${formatRp(r.total)})</p>
+          </div>
+          <div class="flex gap-1">
+            <button onclick="completeRental('${r.id}', false)" class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold rounded-lg">Siap</button>
+            ${r.bikeType === 'Sepeda Listrik' ? `<button onclick="completeRental('${r.id}', true)" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold rounded-lg">Perlu Cas</button>` : ''}
+          </div>
+        </div>
+      `).join('') : `<p class="p-5 text-xs text-slate-400 text-center">Tidak ada sepeda yang sedang disewa.</p>`;
+
+      // List 2: Battery attention
+      const batteryEl = document.getElementById('dash-battery-list');
+      const batList = [...needCharge, ...charging];
+      batteryEl.innerHTML = batList.length ? batList.map(b => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-xs text-slate-800">${esc(b.name)}</p>
+            <p class="text-[11px] ${b.status === 'Perlu Cas' ? 'text-rose-600 font-semibold' : 'text-amber-600 font-semibold'}">
+              ${b.status === 'Perlu Cas' ? 'Baterai Habis - Perlu Dicas' : `Sedang Dicas (Mulai ${b.chargeStart || '-'})`}
+            </p>
+          </div>
+          ${b.status === 'Perlu Cas'
+            ? `<button onclick="startCharging('${b.id}')" class="px-2.5 py-1 bg-amber-500 text-white text-[11px] font-bold rounded-lg">Mulai Cas</button>`
+            : `<button onclick="finishCharging('${b.id}')" class="px-2.5 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded-lg">Siap Pakai</button>`}
+        </div>
+      `).join('') : `<p class="p-5 text-xs text-emerald-600 font-medium text-center">Semua sepeda listrik baterainya penuh / siap pakai!</p>`;
+
+      // List 3: Active Repairs
+      const activeRepairEl = document.getElementById('dash-active-repairs');
+      activeRepairEl.innerHTML = activeRepairs.length ? activeRepairs.map(rep => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-xs text-slate-800">${esc(rep.unitName)}</p>
+            <p class="text-[11px] text-slate-500">${esc(rep.issue)}</p>
+          </div>
+          <button onclick="finishRepair('${rep.id}')" class="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-bold rounded-lg">Selesai</button>
+        </div>
+      `).join('') : `<p class="p-5 text-xs text-slate-400 text-center">Tidak ada antrian bengkel.</p>`;
+
+      // Daily Ledger
+      const ledgerEl = document.getElementById('dash-daily-ledger');
+      const rows = [
+        ...dayRentals.map(r => `
+          <tr>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-teal-50 text-teal-700 rounded text-xs font-semibold">Sewa Sepeda</span></td>
+            <td class="px-4 py-2.5">${esc(r.bikeName)} — ${esc(r.customer)} (${r.duration} ${r.rateType})</td>
+            <td class="px-4 py-2.5 text-slate-500">${esc(r.staff)}</td>
+            <td class="px-4 py-2.5 text-right font-bold text-emerald-700">+ ${formatRp(r.total)}</td>
+          </tr>
+        `),
+        ...dayRepairs.map(rep => `
+          <tr>
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-rose-50 text-rose-700 rounded text-xs font-semibold">Servis Bengkel</span></td>
+            <td class="px-4 py-2.5">${esc(rep.unitName)} — ${esc(rep.issue)}</td>
+            <td class="px-4 py-2.5 text-slate-500">${esc(rep.staff)}</td>
+            <td class="px-4 py-2.5 text-right font-bold text-emerald-700">+ ${formatRp(rep.cost)}</td>
+          </tr>
+        `),
+        ...dayDeposits.map(d => `
+          <tr class="bg-indigo-50/30">
+            <td class="px-4 py-2.5"><span class="px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded text-xs font-semibold">Setoran Pegawai</span></td>
+            <td class="px-4 py-2.5">${esc(d.note || 'Setoran tunai ke pemilik')}</td>
+            <td class="px-4 py-2.5 text-slate-500">${esc(d.staff)}</td>
+            <td class="px-4 py-2.5 text-right font-bold text-indigo-700">${formatRp(d.amount)}</td>
+          </tr>
+        `)
+      ];
+      ledgerEl.innerHTML = rows.length ? rows.join('') : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada transaksi tercatat pada tanggal ${selectedDate}.</td></tr>`;
+    }
+
+    // ==================== 2. PENYEWAAN ====================
+    function populateRentalBikeSelect() {
+      const select = document.getElementById('rental-bike');
+      const available = appData.bikes.filter(b => b.status === 'Tersedia');
+      select.innerHTML = available.length
+        ? available.map(b => `<option value="${b.id}">${esc(b.name)} [${b.type}] - ${formatRp(b.hourly)}/jam | ${formatRp(b.daily)}/hari</option>`).join('')
+        : `<option value="">-- Tidak ada sepeda tersedia --</option>`;
+      updateRentalPrice();
+    }
+
+    function updateRentalPrice() {
+      const bikeId = document.getElementById('rental-bike').value;
+      const rateType = document.getElementById('rental-rate-type').value;
+      const duration = Number(document.getElementById('rental-duration').value) || 1;
+      document.getElementById('durasi-label').textContent = rateType === 'jam' ? 'Jam' : 'Hari';
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      document.getElementById('rental-total').value = bike ? (rateType === 'jam' ? bike.hourly : bike.daily) * duration : 0;
+    }
+
+    function handleAddRental(e) {
+      e.preventDefault();
+      const bikeId = document.getElementById('rental-bike').value;
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      if (!bike) return alert('Pilih unit sepeda yang tersedia!');
+
+      const newRental = {
+        id: 'r_' + Date.now(),
+        date: document.getElementById('rental-date').value,
+        bikeId: bike.id,
+        bikeName: bike.name,
+        bikeType: bike.type,
+        customer: document.getElementById('rental-customer').value.trim(),
+        contact: document.getElementById('rental-contact').value.trim(),
+        rateType: document.getElementById('rental-rate-type').value,
+        duration: Number(document.getElementById('rental-duration').value) || 1,
+        total: Number(document.getElementById('rental-total').value) || 0,
+        staff: document.getElementById('rental-staff').value.trim(),
+        status: 'aktif'
+      };
+      bike.status = 'Disewa';
+      appData.rentals.unshift(newRental);
+      saveData();
+
+      const wantNota = document.getElementById('rental-want-nota').checked;
+      document.getElementById('rental-customer').value = '';
+      document.getElementById('rental-contact').value = '';
+      document.getElementById('rental-want-nota').checked = false;
+      renderAll();
+      if (wantNota) openNotaForRental(newRental.id);
+    }
+
+    function completeRental(rentalId, needCharge = false) {
+      const rental = appData.rentals.find(r => r.id === rentalId);
+      if (!rental) return;
+      rental.status = 'selesai';
+      const bike = appData.bikes.find(b => b.id === rental.bikeId);
+      if (bike && bike.status === 'Disewa') {
+        bike.status = (needCharge && bike.type === 'Sepeda Listrik') ? 'Perlu Cas' : 'Tersedia';
+      }
+      saveData();
+      renderAll();
+    }
+
+    function deleteRental(rentalId) {
+      if (!confirm('Hapus data penyewaan ini?')) return;
+      const rental = appData.rentals.find(r => r.id === rentalId);
+      if (rental && rental.status === 'aktif') {
+        const bike = appData.bikes.find(b => b.id === rental.bikeId);
+        if (bike) bike.status = 'Tersedia';
+      }
+      appData.rentals = appData.rentals.filter(r => r.id !== rentalId);
+      saveData();
+      renderAll();
+    }
+
+    function renderRentals() {
+      populateRentalBikeSelect();
+      const filter = document.getElementById('rental-filter-status').value;
+      const list = appData.rentals.filter(r => filter === 'all' ? true : r.status === filter);
+      const tbody = document.getElementById('rental-table-body');
+
+      tbody.innerHTML = list.length ? list.map(r => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-3 py-3 text-xs text-slate-500 whitespace-nowrap">${r.date}</td>
+          <td class="px-3 py-3">
+            <p class="font-semibold text-slate-800 text-xs">${esc(r.bikeName)}</p>
+            <span class="text-[11px] text-slate-400">${esc(r.bikeType)}</span>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-medium text-slate-800 text-xs">${esc(r.customer)}</p>
+            <span class="text-[11px] text-slate-400">Kasir: ${esc(r.staff)}</span>
+          </td>
+          <td class="px-3 py-3 text-xs whitespace-nowrap">${r.duration} ${r.rateType}</td>
+          <td class="px-3 py-3 font-bold text-slate-800 text-xs whitespace-nowrap">${formatRp(r.total)}</td>
+          <td class="px-3 py-3">
+            ${r.status === 'aktif'
+              ? '<span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-[11px] font-bold">Disewa</span>'
+              : '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[11px] font-bold">Selesai</span>'}
+          </td>
+          <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
+            ${r.status === 'aktif' ? `
+              <button onclick="completeRental('${r.id}', false)" class="px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-semibold">Selesai (Siap)</button>
+              ${r.bikeType === 'Sepeda Listrik' ? `<button onclick="completeRental('${r.id}', true)" class="px-2 py-1 bg-amber-500 text-white rounded text-[11px] font-semibold">Selesai (Cas)</button>` : ''}
+            ` : ''}
+            <button onclick="openNotaForRental('${r.id}')" class="px-2 py-1 bg-slate-800 text-white rounded text-[11px] font-semibold">Nota</button>
+            <button onclick="deleteRental('${r.id}')" class="px-2 py-1 bg-rose-50 text-rose-600 rounded text-[11px] font-semibold">Hapus</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">Belum ada data penyewaan.</td></tr>`;
+    }
+
+    // ==================== 3. BATERAI / CAS SEPEDA LISTRIK ====================
+    function handleMarkBatteryEmptyForm(e) {
+      e.preventDefault();
+      const bikeId = document.getElementById('charge-quick-bike').value;
+      if (!bikeId) return alert('Tidak ada sepeda listrik yang siap ditandai habis baterai.');
+      markBatteryEmpty(bikeId);
+    }
+
+    function markBatteryEmpty(bikeId) {
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      if (!bike) return;
+      bike.status = 'Perlu Cas';
+      saveData();
+      renderAll();
+    }
+
+    function startCharging(bikeId) {
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      if (!bike) return;
+      const staff = document.getElementById('charge-staff-name').value.trim() || 'Pegawai';
+      const now = getNowTime();
+      bike.status = 'Sedang Dicas';
+      bike.chargeStart = now;
+      bike.chargeStaff = staff;
+
+      appData.chargeLogs.unshift({
+        id: 'cl_' + Date.now(),
+        date: getTodayLocal(),
+        bikeId: bike.id,
+        bikeName: bike.name,
+        startTime: now,
+        endTime: '-',
+        staff: staff,
+        status: 'Sedang Dicas'
+      });
+      saveData();
+      renderAll();
+    }
+
+    function finishCharging(bikeId) {
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      if (!bike) return;
+      const now = getNowTime();
+      bike.status = 'Tersedia';
+      bike.lastCharged = `${now} (Siap Pakai)`;
+
+      const log = appData.chargeLogs.find(l => l.bikeId === bikeId && l.status === 'Sedang Dicas');
+      if (log) {
+        log.endTime = now;
+        log.status = 'Selesai (Siap Digunakan)';
+      } else {
+        appData.chargeLogs.unshift({
+          id: 'cl_' + Date.now(),
+          date: getTodayLocal(),
+          bikeId: bike.id,
+          bikeName: bike.name,
+          startTime: bike.chargeStart || '-',
+          endTime: now,
+          staff: document.getElementById('charge-staff-name').value.trim() || 'Pegawai',
+          status: 'Selesai (Siap Digunakan)'
+        });
+      }
+      saveData();
+      renderAll();
+    }
+
+    function renderBaterai() {
+      const eBikes = appData.bikes.filter(b => b.type === 'Sepeda Listrik');
+      const needCharge = eBikes.filter(b => b.status === 'Perlu Cas');
+      const charging = eBikes.filter(b => b.status === 'Sedang Dicas');
+      const ready = eBikes.filter(b => b.status === 'Tersedia');
+
+      // Dropdown lapor cepat (unit listrik yang Tersedia)
+      const quickSel = document.getElementById('charge-quick-bike');
+      quickSel.innerHTML = ready.length
+        ? ready.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')
+        : `<option value="">-- Tidak ada unit tersedia --</option>`;
+
+      document.getElementById('count-need-charge').textContent = needCharge.length;
+      document.getElementById('count-charging').textContent = charging.length;
+      document.getElementById('count-ready-charge').textContent = ready.length;
+
+      document.getElementById('list-need-charge').innerHTML = needCharge.length ? needCharge.map(b => `
+        <div class="p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-xs text-slate-800">${esc(b.name)}</p>
+            <p class="text-[11px] text-rose-600">Baterai habis • Tidak bisa disewa</p>
+          </div>
+          <button onclick="startCharging('${b.id}')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition">Mulai Cas</button>
+        </div>
+      `).join('') : `<p class="p-6 text-xs text-slate-400 text-center">Tidak ada sepeda listrik yang perlu dicas.</p>`;
+
+      document.getElementById('list-charging').innerHTML = charging.length ? charging.map(b => `
+        <div class="p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-xs text-slate-800">${esc(b.name)}</p>
+            <p class="text-[11px] text-amber-700">Mulai cas: <strong>${esc(b.chargeStart || '-')}</strong> (${esc(b.chargeStaff || 'Pegawai')})</p>
+          </div>
+          <button onclick="finishCharging('${b.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">Selesai Cas</button>
+        </div>
+      `).join('') : `<p class="p-6 text-xs text-slate-400 text-center">Tidak ada sepeda yang sedang dicas.</p>`;
+
+      document.getElementById('list-ready-charge').innerHTML = ready.length ? ready.map(b => `
+        <div class="p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-xs text-slate-800">${esc(b.name)}</p>
+            <p class="text-[11px] text-emerald-700">Penuh • Terakhir cas: ${esc(b.lastCharged || 'Siap')}</p>
+          </div>
+          <button onclick="markBatteryEmpty('${b.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold rounded-lg transition">Baterai Habis</button>
+        </div>
+      `).join('') : `<p class="p-6 text-xs text-slate-400 text-center">Belum ada unit listrik yang siap digunakan.</p>`;
+
+      const logBody = document.getElementById('charge-log-body');
+      logBody.innerHTML = appData.chargeLogs.length ? appData.chargeLogs.map(l => `
+        <tr>
+          <td class="px-3 py-2.5 text-slate-500">${l.date}</td>
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${esc(l.bikeName)}</td>
+          <td class="px-3 py-2.5">${esc(l.startTime)}</td>
+          <td class="px-3 py-2.5">${esc(l.endTime)}</td>
+          <td class="px-3 py-2.5">${esc(l.staff)}</td>
+          <td class="px-3 py-2.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${l.status.includes('Selesai') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+              ${esc(l.status)}
+            </span>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="px-3 py-5 text-center text-slate-400">Belum ada riwayat pengecasan.</td></tr>`;
+    }
+
+    // ==================== 4. BENGKEL & ARMADA ====================
+    function handleAddBike(e) {
+      e.preventDefault();
+      appData.bikes.push({
+        id: 'b_' + Date.now(),
+        name: document.getElementById('bike-name').value.trim(),
+        type: document.getElementById('bike-type').value,
+        hourly: Number(document.getElementById('bike-hourly').value) || 0,
+        daily: Number(document.getElementById('bike-daily').value) || 0,
+        status: 'Tersedia',
+        lastCharged: 'Baru (Penuh)'
+      });
+      saveData();
+      e.target.reset();
+      renderAll();
+    }
+
+    function markBikeBroken(bikeId) {
+      const bike = appData.bikes.find(b => b.id === bikeId);
+      if (!bike) return;
+      const issue = prompt(`Catat kerusakan untuk ${bike.name}:`, 'Perlu cek rem / komponen');
+      if (issue === null) return;
+      bike.status = 'Rusak';
+      appData.repairs.unshift({
+        id: 'rep_' + Date.now(),
+        date: getTodayLocal(),
+        bikeId: bike.id,
+        unitName: bike.name,
+        issue: issue.trim() || 'Perlu perbaikan',
+        cost: 0,
+        staff: 'Mekanik BudiBike',
+        status: 'Menunggu'
+      });
+      saveData();
+      renderAll();
+    }
+
+    function deleteBike(bikeId) {
+      if (!confirm('Hapus unit sepeda ini dari daftar armada?')) return;
+      appData.bikes = appData.bikes.filter(b => b.id !== bikeId);
+      saveData();
+      renderAll();
+    }
+
+    function toggleCustomRepairName() {
+      const val = document.getElementById('repair-unit-select').value;
+      document.getElementById('repair-custom-wrap').classList.toggle('hidden', val !== '');
+    }
+
+    function handleAddRepair(e) {
+      e.preventDefault();
+      const bikeId = document.getElementById('repair-unit-select').value;
+      let unitName = document.getElementById('repair-custom-name').value.trim();
+      if (bikeId) {
+        const bike = appData.bikes.find(b => b.id === bikeId);
+        if (bike) { unitName = bike.name; bike.status = 'Rusak'; }
+      }
+      if (!unitName) return alert('Masukkan nama sepeda pelanggan luar atau pilih unit armada.');
+
+      appData.repairs.unshift({
+        id: 'rep_' + Date.now(),
+        date: document.getElementById('repair-date').value,
+        bikeId: bikeId,
+        unitName: unitName,
+        issue: document.getElementById('repair-issue').value.trim(),
+        cost: Number(document.getElementById('repair-cost').value) || 0,
+        staff: document.getElementById('repair-staff').value.trim() || 'Mekanik',
+        status: 'Sedang Diperbaiki'
+      });
+      saveData();
+      document.getElementById('repair-custom-name').value = '';
+      document.getElementById('repair-issue').value = '';
+      document.getElementById('repair-cost').value = '0';
+      renderAll();
+    }
+
+    function finishRepair(repId) {
+      const rep = appData.repairs.find(r => r.id === repId);
+      if (!rep) return;
+      rep.status = 'Selesai';
+      if (rep.bikeId) {
+        const bike = appData.bikes.find(b => b.id === rep.bikeId);
+        if (bike) bike.status = 'Tersedia';
+      }
+      saveData();
+      renderAll();
+    }
+
+    function deleteRepair(repId) {
+      if (!confirm('Hapus catatan servis ini?')) return;
+      appData.repairs = appData.repairs.filter(r => r.id !== repId);
+      saveData();
+      renderAll();
+    }
+
+    function renderBengkel() {
+      const repSelect = document.getElementById('repair-unit-select');
+      repSelect.innerHTML = `<option value="">-- Servis Sepeda Pelanggan Luar --</option>` +
+        appData.bikes.map(b => `<option value="${b.id}">${esc(b.name)} (${b.status})</option>`).join('');
+      toggleCustomRepairName();
+
+      const statusColors = {
+        'Tersedia': 'bg-emerald-100 text-emerald-700',
+        'Disewa': 'bg-blue-100 text-blue-700',
+        'Perlu Cas': 'bg-amber-100 text-amber-800',
+        'Sedang Dicas': 'bg-amber-100 text-amber-800',
+        'Rusak': 'bg-rose-100 text-rose-700'
+      };
+
+      document.getElementById('fleet-table-body').innerHTML = appData.bikes.map(b => `
+        <tr>
+          <td class="px-3 py-2.5">
+            <p class="font-bold text-slate-800">${esc(b.name)}</p>
+            <span class="text-[11px] text-slate-400">${esc(b.type)}</span>
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${formatRp(b.hourly)}/jam<br><span class="text-slate-500">${formatRp(b.daily)}/hari</span></td>
+          <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusColors[b.status] || 'bg-slate-100'}">${b.status}</span></td>
+          <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+            ${b.status === 'Tersedia' ? `<button onclick="markBikeBroken('${b.id}')" class="px-2 py-1 bg-rose-100 text-rose-800 rounded font-semibold">Rusak</button>` : ''}
+            <button onclick="deleteBike('${b.id}')" class="px-2 py-1 bg-slate-100 text-slate-600 rounded font-semibold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+
+      const repBody = document.getElementById('repair-table-body');
+      repBody.innerHTML = appData.repairs.length ? appData.repairs.map(rep => `
+        <tr>
+          <td class="px-3 py-2.5">
+            <p class="font-bold text-slate-800">${esc(rep.unitName)}</p>
+            <p class="text-slate-500">${esc(rep.issue)} <span class="text-[10px]">(${rep.date})</span></p>
+          </td>
+          <td class="px-3 py-2.5 font-semibold whitespace-nowrap">${formatRp(rep.cost)}</td>
+          <td class="px-3 py-2.5">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${rep.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${esc(rep.status)}</span>
+          </td>
+          <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+            ${rep.status !== 'Selesai' ? `<button onclick="finishRepair('${rep.id}')" class="px-2 py-1 bg-teal-600 text-white rounded font-semibold">Selesai</button>` : ''}
+            <button onclick="deleteRepair('${rep.id}')" class="px-2 py-1 bg-rose-50 text-rose-600 rounded font-semibold">Hapus</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">Belum ada catatan bengkel.</td></tr>`;
+    }
+
+    // ==================== 5. SETORAN & LAPORAN ====================
+    function handleAddDeposit(e) {
+      e.preventDefault();
+      appData.deposits.unshift({
+        id: 'd_' + Date.now(),
+        date: document.getElementById('deposit-date').value,
+        staff: document.getElementById('deposit-staff').value.trim(),
+        amount: Number(document.getElementById('deposit-amount').value) || 0,
+        note: document.getElementById('deposit-note').value.trim()
+      });
+      saveData();
+      document.getElementById('deposit-amount').value = '';
+      document.getElementById('deposit-note').value = '';
+      renderAll();
+    }
+
+    function deleteDeposit(id) {
+      if (!confirm('Hapus data setoran ini?')) return;
+      appData.deposits = appData.deposits.filter(d => d.id !== id);
+      saveData();
+      renderAll();
+    }
+
+    function renderSetoran() {
+      const dateSet = new Set([getTodayLocal()]);
+      appData.rentals.forEach(r => dateSet.add(r.date));
+      appData.repairs.forEach(rep => { if (Number(rep.cost) > 0) dateSet.add(rep.date); });
+      appData.deposits.forEach(d => dateSet.add(d.date));
+      const dates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+
+      document.getElementById('reconcile-table-body').innerHTML = dates.map(dt => {
+        const sysTotal = appData.rentals.filter(r => r.date === dt).reduce((s, r) => s + Number(r.total || 0), 0)
+          + appData.repairs.filter(rep => rep.date === dt).reduce((s, rep) => s + Number(rep.cost || 0), 0);
+        const depTotal = appData.deposits.filter(d => d.date === dt).reduce((s, d) => s + Number(d.amount || 0), 0);
+        const diff = depTotal - sysTotal;
+
+        let statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">BALANCE</span>`;
+        if (sysTotal === 0 && depTotal === 0) statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">KOSONG</span>`;
+        else if (diff < 0) statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">KURANG</span>`;
+        else if (diff > 0) statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">LEBIH</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-3 font-semibold text-slate-700 whitespace-nowrap">${dt}</td>
+            <td class="px-3 py-3 text-right font-semibold text-slate-800">${formatRp(sysTotal)}</td>
+            <td class="px-3 py-3 text-right font-semibold text-indigo-700">${formatRp(depTotal)}</td>
+            <td class="px-3 py-3 text-right font-bold ${diff < 0 ? 'text-rose-600' : diff > 0 ? 'text-amber-600' : 'text-emerald-600'}">${diff > 0 ? '+' : ''}${formatRp(diff)}</td>
+            <td class="px-3 py-3 text-center">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const histBody = document.getElementById('deposit-history-body');
+      histBody.innerHTML = appData.deposits.length ? appData.deposits.map(d => `
+        <tr>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-500">${d.date}</td>
+          <td class="px-3 py-2.5 font-semibold text-slate-800">${esc(d.staff)}</td>
+          <td class="px-3 py-2.5 text-slate-500">${esc(d.note || '-')}</td>
+          <td class="px-3 py-2.5 text-right font-bold text-indigo-700">${formatRp(d.amount)}</td>
+          <td class="px-3 py-2.5 text-right"><button onclick="deleteDeposit('${d.id}')" class="px-2 py-1 bg-rose-50 text-rose-600 rounded font-semibold">Hapus</button></td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="px-3 py-5 text-center text-slate-400">Belum ada riwayat setoran.</td></tr>`;
+    }
+
+    // ==================== 6. INVOICE / NOTA ====================
+    function populateNotaSource() {
+      const sel = document.getElementById('nota-source-select');
+      const rentalOpts = appData.rentals.map(r => `<option value="rental:${r.id}">[SEWA] ${r.date} - ${esc(r.customer)} (${esc(r.bikeName)} - ${formatRp(r.total)})</option>`);
+      const repairOpts = appData.repairs.filter(rep => Number(rep.cost) > 0).map(rep => `<option value="repair:${rep.id}">[BENGKEL] ${rep.date} - ${esc(rep.unitName)} (${formatRp(rep.cost)})</option>`);
+      sel.innerHTML = `<option value="">-- Buat Nota Manual / Kosong --</option>` + rentalOpts.join('') + repairOpts.join('');
+    }
+
+    function loadNotaFromTransaction() {
+      const val = document.getElementById('nota-source-select').value;
+      if (!val) return;
+      const [kind, id] = val.split(':');
+      if (kind === 'rental') {
+        const r = appData.rentals.find(x => x.id === id);
+        if (!r) return;
+        document.getElementById('nota-no').value = 'INV-' + r.id.slice(-4).toUpperCase();
+        document.getElementById('nota-date').value = r.date;
+        document.getElementById('nota-customer').value = r.customer;
+        document.getElementById('nota-item').value = `Sewa ${r.bikeType} (${r.bikeName}) - ${r.duration} ${r.rateType}`;
+        document.getElementById('nota-amount').value = r.total;
+      } else if (kind === 'repair') {
+        const rep = appData.repairs.find(x => x.id === id);
+        if (!rep) return;
+        document.getElementById('nota-no').value = 'SRV-' + rep.id.slice(-4).toUpperCase();
+        document.getElementById('nota-date').value = rep.date;
+        document.getElementById('nota-customer').value = rep.unitName;
+        document.getElementById('nota-item').value = `Servis Bengkel: ${rep.issue}`;
+        document.getElementById('nota-amount').value = rep.cost;
+      }
+      renderNotaPreview();
+    }
+
+    function openNotaForRental(rentalId) {
+      switchTab('nota');
+      document.getElementById('nota-source-select').value = `rental:${rentalId}`;
+      loadNotaFromTransaction();
+    }
+
+    function renderNotaPreview() {
+      document.getElementById('prev-nota-no').textContent = document.getElementById('nota-no').value || 'INV-001';
+      document.getElementById('prev-nota-date').textContent = document.getElementById('nota-date').value || getTodayLocal();
+      document.getElementById('prev-nota-customer').textContent = document.getElementById('nota-customer').value || 'Tamu BudiBike';
+      document.getElementById('prev-nota-item').textContent = document.getElementById('nota-item').value || 'Sewa Sepeda Listrik (1 Hari)';
+      const amt = Number(document.getElementById('nota-amount').value) || 0;
+      document.getElementById('prev-nota-amount').textContent = formatRp(amt);
+      document.getElementById('prev-nota-total').textContent = formatRp(amt);
+      document.getElementById('prev-nota-status').textContent = document.getElementById('nota-status').value;
+      document.getElementById('prev-nota-notes').textContent = document.getElementById('nota-notes').value;
+    }
+
+    function copyNotaWA() {
+      const text = `*NOTA BUDIBIKE GILI TRAWANGAN*\nNo: ${document.getElementById('prev-nota-no').textContent}\nTanggal: ${document.getElementById('prev-nota-date').textContent}\nKepada: ${document.getElementById('prev-nota-customer').textContent}\nLayanan: ${document.getElementById('prev-nota-item').textContent}\nTotal: *${document.getElementById('prev-nota-total').textContent}*\nStatus: ${document.getElementById('prev-nota-status').textContent}\n\nTerima kasih telah menyewa/servis di BudiBike Gili Trawangan!`;
+      navigator.clipboard.writeText(text).then(() => alert('Teks Nota berhasil disalin untuk WhatsApp!')).catch(() => prompt('Salin teks nota berikut:', text));
+    }
+
+    // ==================== INIT ====================
+    function initDateInputs() {
+      const today = getTodayLocal();
+      ['dashboard-date', 'rental-date', 'repair-date', 'deposit-date', 'nota-date'].forEach(id => {
+        document.getElementById(id).value = today;
+      });
+      document.getElementById('nota-no').value = 'INV-' + String(Math.floor(100 + Math.random() * 900));
+      document.getElementById('nota-amount').value = 150000;
+      document.getElementById('nota-customer').value = 'Tamu Gili';
+      document.getElementById('nota-item').value = 'Sewa Sepeda Listrik (1 Hari)';
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderRentals();
+      renderBaterai();
+      renderBengkel();
+      renderSetoran();
+      populateNotaSource();
+      renderNotaPreview();
+    }
+
+    initDateInputs();
+    renderAll();
+  </script>
+</body>
+</html>
